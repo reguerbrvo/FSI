@@ -105,6 +105,7 @@ def graph_search(problem, fringe):
 
     while fringe:
         node = fringe.pop()
+        visited += 1
         if problem.goal_test(node.state):
             return node, generated, visited
         if node.state not in closed:
@@ -124,13 +125,37 @@ def depth_first_graph_search(problem):
     """Search the deepest nodes in the search tree first. [p 74]"""
     return graph_search(problem, Stack())
 
+def best_first_graph_search(problem, f):
+    """Search nodes with the lowest f(node) first, tracking best path costs."""
+    fringe = PriorityQueue(f=f)
+    fringe.append(Node(problem.initial))
+
+    best_cost = {problem.initial: 0}
+    generated = 1  # Nodo inicial
+    visited = 0
+
+    while fringe:
+        node = fringe.pop()
+        if node.path_cost > best_cost.get(node.state, infinity):
+            continue
+        visited += 1
+        if problem.goal_test(node.state):
+            return node, generated, visited
+
+        for child in node.expand(problem):
+            generated += 1
+            if child.path_cost < best_cost.get(child.state, infinity):
+                best_cost[child.state] = child.path_cost
+                fringe.append(child)
+    return None, generated, visited  # Failure
+
 def branch_and_bound(problem):
     """Search the lowest-cost nodes in the search tree first."""
-    return graph_search(problem, PriorityQueue(f=lambda n: n.path_cost))
+    return best_first_graph_search(problem, f=lambda n: n.path_cost)
 
 def branch_and_bound_subestimation(problem):
     """Search the lowest-(cost+heuristic) nodes in the search tree first."""
-    return graph_search(problem, PriorityQueue(f=lambda n: n.path_cost + problem.h(n)))
+    return best_first_graph_search(problem, f=lambda n: n.path_cost + problem.h(n))
 
 
 # _____________________________________________________________________________
